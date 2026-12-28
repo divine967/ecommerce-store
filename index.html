@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>E-Commerce Web Application</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,Arial,sans-serif}
+body{background:#eef1f7;min-height:100vh;color:#1e293b}
+.topbar{background:linear-gradient(90deg,#1e1b4b,#4338ca);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 4px 18px rgba(30,27,75,.35)}
+.topbar h1{font-size:24px;letter-spacing:.3px}.topbar p{opacity:.85;font-size:13px;margin-top:3px}
+.dev{background:rgba(255,255,255,.15);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.wrap{max-width:1120px;margin:22px auto;padding:0 16px 30px}
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(15,23,42,.07);border:1px solid #e2e8f0}
+.card h3{margin-bottom:12px;color:#312e81}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14.5px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+button{background:#4f46e5;color:#fff;border:none;padding:10px 17px;border-radius:9px;font-size:14px;cursor:pointer;font-weight:600;transition:.15s}
+button:hover{background:#4338ca;transform:translateY(-1px)}
+button.red{background:#dc2626}button.green{background:#16a34a}button.gray{background:#64748b}button.amber{background:#d97706}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.5px}
+th{background:#312e81;color:#fff;padding:11px;text-align:left;font-weight:600}
+td{padding:10px 11px;border-bottom:1px solid #e2e8f0}tr:hover td{background:#eef2ff}
+.stat{background:linear-gradient(135deg,#eef2ff,#e0e7ff);border:1px solid #c7d2fe;border-radius:12px;padding:16px;text-align:center}
+.stat b{font-size:25px;color:#312e81;display:block}.stat span{font-size:12.5px;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.badge{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.green{background:#dcfce7;color:#166534}.yellow{background:#fef9c3;color:#854d0e}.redb{background:#fee2e2;color:#991b1b}.blueb{background:#dbeafe;color:#1e40af}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.progress{background:#e2e8f0;height:14px;border-radius:8px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,#6366f1,#22c55e);transition:.4s}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:13px 22px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+small{color:#64748b}
+@media print{.topbar,button{display:none}body{background:#fff}}
+</style></head><body><div class='topbar'><div><h1>E-Commerce Web Application</h1><p>Category filter • Wishlist • Coupon code • Ratings • Order history • Admin panel</p></div><div class='dev'>Krishna Kumar Bharti • BCA • HTML / CSS / JavaScript</div></div><div class='wrap'>
+<div class='card'><h3>Apni Dukaan Chalao</h3>
+<p style='margin-bottom:12px'><small>Demo products hatakar apne khud ke products dalne ke liye pehla button dabao.</small></p>
+<div class='row'>
+<button class='red' onclick='clearDemo()'>Demo Band Karo — Apne Products Shuru Karo</button>
+<button class='gray' onclick='loadDemo()'>Demo Products Wapas Lao</button>
+</div></div>
+<div class='card'><div class='row'>
+<input id='q' placeholder='Search product...' oninput='render()' style='flex:2'>
+<select id='fcat' onchange='render()' style='flex:1'><option value=''>All Categories</option>
+<option>Electronics</option><option>Accessories</option><option>Study</option></select>
+<select id='sort' onchange='render()' style='flex:1'><option value=''>Sort: Popular</option>
+<option value='low'>Price: Low-High</option><option value='high'>Price: High-Low</option>
+<option value='rate'>Rating: High first</option></select></div><br>
+<div class='grid' id='products'></div></div>
+<div class='card'><h3>🛒 Cart & Checkout</h3><div id='cartBox'></div></div>
+<div class='card'><h3>📦 Order History</h3><div id='orders'></div></div>
+<div class='card'><h3>Admin: Naya Product Add Karein</h3><div class='grid'>
+<input id='pn' placeholder='Product name'><input id='pp' type='number' placeholder='Price Rs.'>
+<select id='pc'><option>Electronics</option><option>Accessories</option><option>Study</option></select>
+</div><br><button class='green' onclick='addProduct()'>+ Add Product</button></div>
+<script>
+function toast(m){let t=document.getElementById('toast');t.textContent=m;t.style.opacity=1;
+setTimeout(()=>t.style.opacity=0,2600)}
+function downloadCSV(name,rows){let csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+a.download=name;a.click();toast('CSV file download ho gayi')}
+function barChart(id,labels,vals,color){let c=document.getElementById(id);if(!c)return;
+let x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+let max=Math.max(...vals,1),bw=c.width/(labels.length*1.6);
+vals.forEach((v,i)=>{let h=v/max*(c.height-55),px=30+i*(bw*1.6);
+x.fillStyle=color||'#4f46e5';x.beginPath();x.roundRect(px,c.height-32-h,bw,h,5);x.fill();
+x.fillStyle='#1e293b';x.font='bold 13px Arial';x.fillText(v,px,c.height-38-h);
+x.font='12px Arial';x.fillText(labels[i],px,c.height-12);});}
+
+let P=JSON.parse(localStorage.getItem('shopProducts')||'null')||[
+{name:'Wireless Mouse',price:499,cat:'Electronics',icon:'🖱',rating:4.5},
+{name:'Mechanical Keyboard',price:1899,cat:'Electronics',icon:'⌨',rating:4.8},
+{name:'Pendrive 64GB',price:549,cat:'Electronics',icon:'💾',rating:4.3},
+{name:'Noise-Cancel Headphones',price:2499,cat:'Electronics',icon:'🎧',rating:4.7},
+{name:'Laptop Bag',price:999,cat:'Accessories',icon:'🎒',rating:4.4},
+{name:'Webcam HD 1080p',price:1499,cat:'Electronics',icon:'📷',rating:4.2},
+{name:'Phone Stand',price:299,cat:'Accessories',icon:'📱',rating:4.1},
+{name:'Notebook Set (Pack of 6)',price:249,cat:'Study',icon:'📓',rating:4.6},
+{name:'Scientific Calculator',price:899,cat:'Study',icon:'🧮',rating:4.9}];
+let cart={},wish=new Set(JSON.parse(localStorage.getItem('wishlist')||'[]')),coupon=0;
+let orderList=JSON.parse(localStorage.getItem('orders')||'[]');
+function stars(r){let s='';for(let i=1;i<=5;i++)s+=i<=Math.round(r)?'★':'☆';return s}
+function render(){
+ let list=P.map((p,i)=>({p,i}))
+  .filter(x=>x.p.name.toLowerCase().includes(q.value.toLowerCase())&&(!fcat.value||x.p.cat===fcat.value));
+ if(sort.value=='low')list.sort((a,b)=>a.p.price-b.p.price);
+ if(sort.value=='high')list.sort((a,b)=>b.p.price-a.p.price);
+ if(sort.value=='rate')list.sort((a,b)=>b.p.rating-a.p.rating);
+ products.innerHTML=list.map(x=>`<div class='stat' style='position:relative'>
+ <button class='gray' style='position:absolute;top:8px;right:8px;padding:4px 9px' onclick='toggleWish(${x.i})'>${wish.has(x.i)?'❤️':'🤍'}</button>
+ <div style='font-size:46px'>${x.p.icon}</div><b style='font-size:16px'>${x.p.name}</b>
+ <span style='color:#d97706'>${stars(x.p.rating)} ${x.p.rating}</span><br>
+ <small>${x.p.cat}</small><br><b style='font-size:19px'>Rs.${x.p.price}</b><br><br>
+ <button onclick='addCart(${x.i})'>Add to Cart</button></div>`).join('')||'Koi product nahi mila';
+ renderCart();renderOrders();}
+function toggleWish(i){wish.has(i)?wish.delete(i):wish.add(i);
+ localStorage.setItem('wishlist',JSON.stringify([...wish]));render();
+ toast(wish.has(i)?'Wishlist me add ho gaya':'Wishlist se hat gaya')}
+function addCart(i){cart[i]=(cart[i]||0)+1;renderCart();toast(P[i].name+' cart me add')}
+function change(i,d){cart[i]+=d;if(cart[i]<=0)delete cart[i];renderCart()}
+function applyCoupon(){let code=document.getElementById('coupon').value.trim().toUpperCase();
+ if(code==='STUDENT10'){coupon=0.10;toast('Coupon lag gaya: 10% OFF')}
+ else if(code==='FIRST20'){coupon=0.20;toast('Coupon lag gaya: 20% OFF')}
+ else{coupon=0;toast('Galat coupon code')}renderCart()}
+function renderCart(){
+ let keys=Object.keys(cart);
+ if(!keys.length){cartBox.innerHTML='<p>Cart khaali hai.</p>';return}
+ let total=0;
+ let rows=keys.map(i=>{let sub=P[i].price*cart[i];total+=sub;
+  return `<tr><td>${P[i].icon} ${P[i].name}</td><td>Rs.${P[i].price}</td>
+  <td><button class='gray' onclick='change(${i},-1)'>-</button> ${cart[i]}
+  <button class='gray' onclick='change(${i},1)'>+</button></td><td>Rs.${sub}</td></tr>`}).join('');
+ let disc=Math.round(total*coupon),gst=Math.round((total-disc)*0.18),grand=total-disc+gst;
+ cartBox.innerHTML=`<table><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr>${rows}</table>
+ <div class='row' style='margin-top:12px'><input id='coupon' placeholder='Coupon code (try STUDENT10)' style='flex:1'>
+ <button class='amber' onclick='applyCoupon()'>Apply Coupon</button></div>
+ <p style='text-align:right;margin-top:10px'>Subtotal: Rs.${total}<br>
+ Discount: - Rs.${disc}<br>GST (18%): Rs.${gst}<br>
+ <b style='font-size:21px'>Total: Rs.${grand}</b></p><br>
+ <div class='row'><button class='green' onclick='checkout(${grand})'>Place Order</button>
+ <button class='gray' onclick='window.print()'>Print Bill</button></div>`;}
+function checkout(grand){
+ let id='ORD'+Date.now().toString().slice(-6);
+ orderList.unshift({id:id,items:Object.keys(cart).length,total:grand,
+ date:new Date().toLocaleString('en-IN'),status:'Confirmed'});
+ localStorage.setItem('orders',JSON.stringify(orderList));
+ cart={};coupon=0;render();toast('Order '+id+' place ho gaya! Rs.'+grand)}
+function renderOrders(){
+ orders.innerHTML=orderList.length?'<table><tr><th>Order ID</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th></tr>'+
+ orderList.map(o=>`<tr><td><b>${o.id}</b></td><td>${o.items} product</td><td>Rs.${o.total}</td>
+ <td>${o.date}</td><td><span class="badge green">${o.status}</span></td></tr>`).join('')+'</table>'
+ :'<p>Abhi koi order nahi hai.</p>';}
+function addProduct(){if(!pn.value.trim()||!pp.value||pp.value<=0)return toast('Product name aur price bharein');
+ P.push({name:pn.value,price:+pp.value,cat:pc.value,icon:'📦',rating:4.0});
+ localStorage.setItem('shopProducts',JSON.stringify(P));render();
+ pn.value=pp.value='';toast('Product store me add ho gaya')}
+function clearDemo(){if(!confirm('Demo products hat jayenge. Apne products shuru karein?'))return;
+ P=[];cart={};localStorage.setItem('shopProducts','[]');render();
+ toast('Demo band ho gaya — neeche Admin se apna product add karo');
+ document.getElementById('pn').scrollIntoView({behavior:'smooth',block:'center'})}
+function loadDemo(){if(!confirm('Demo products wapas layein? Maujooda products demo se badal jayenge.'))return;
+ localStorage.removeItem('shopProducts');location.reload()}
+render();
+</script>
+</div><div id='toast'></div></body></html>
